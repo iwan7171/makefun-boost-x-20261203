@@ -6,11 +6,23 @@
 // nothing it writes is scored — the house reads POSTS.json from the repo and
 // the posts' reposts, quotes and likes from X.
 
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
 const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Validate POSTS.json before copying: 1-4 posts, all from one X account.
+const posts = JSON.parse(readFileSync(join(BOT_DIR, 'POSTS.json'), 'utf8')).posts;
+if (!Array.isArray(posts) || posts.length < 1 || posts.length > 4) {
+  console.error('POSTS.json must list 1-4 posts');
+  process.exit(1);
+}
+const handles = new Set(posts.map((u: string) => u.split('/')[3]));
+if (handles.size !== 1) {
+  console.error('All posts must come from one X account');
+  process.exit(1);
+}
 
 mkdirSync(OUTPUT_DIR, { recursive: true });
 try {
